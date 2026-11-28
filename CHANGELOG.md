@@ -8,6 +8,9 @@
 - The overlay shows a pause button while scrolling and the current speed, keeps its controls during the countdown so it can be cancelled, and moves Clear and Quit into a `…` menu instead of one-click buttons.
 - The overlay's empty state explains what to do instead of pointing to Settings, and new installs start with an empty script instead of placeholder text.
 - The editor and settings window floats above the overlay only while Notchprompt is the active app.
+- The overlay controls sit along the bottom edge, so the script starts right under the camera.
+- Settings values can be typed: click the number next to a slider or the countdown stepper.
+- New installs start at speed 15, a 4-second countdown and a 400-point-wide overlay.
 
 ## 1.1.1 - 2026-02-27
 
