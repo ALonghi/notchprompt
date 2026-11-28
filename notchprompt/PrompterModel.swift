@@ -44,15 +44,15 @@ final class PrompterModel: ObservableObject {
     @Published var privacyModeEnabled: Bool = true
     @Published private(set) var hasStartedSession: Bool = false
     @Published private(set) var isCountingDown: Bool = false
-    @Published var countdownSeconds: Int = 3
+    @Published var countdownSeconds: Int = 4
     @Published var countdownBehavior: CountdownBehavior = .freshStartOnly
     @Published private(set) var countdownRemaining: Int = 0
     @Published private(set) var didReachEndInStopMode: Bool = false
 
     // Visual / behavior tuning
-    @Published var speedPointsPerSecond: Double = 80
+    @Published var speedPointsPerSecond: Double = 15
     @Published var fontSize: Double = 20
-    @Published var overlayWidth: Double = 600
+    @Published var overlayWidth: Double = 400
     @Published var overlayHeight: Double = 150
     // Deprecated user setting: keep as a fixed constant unless changed explicitly in code.
     @Published var backgroundOpacity: Double = 1.0

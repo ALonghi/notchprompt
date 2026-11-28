@@ -18,6 +18,8 @@ struct DisplayInfo: Identifiable, Equatable {
     let isMenuBarScreen: Bool
     /// Width of the camera housing at the top edge, or 0 when the display has none.
     let notchWidth: CGFloat
+    /// Height of the camera housing below the top edge, or 0 when the display has none.
+    let notchHeight: CGFloat
 
     var descriptor: ScreenDescriptor {
         ScreenDescriptor(id: id, localizedName: name, isBuiltIn: isBuiltIn, isMenuBarScreen: isMenuBarScreen)
@@ -96,7 +98,8 @@ final class DisplayCatalog: ObservableObject {
                 frame: screen.frame,
                 isBuiltIn: CGDisplayIsBuiltin(id) != 0,
                 isMenuBarScreen: id == menuBarID,
-                notchWidth: screen.notchWidth
+                notchWidth: screen.notchWidth,
+                notchHeight: screen.notchWidth > 0 ? screen.safeAreaInsets.top : 0
             )
         }
         .sorted { ($0.frame.minX, $0.frame.maxY) < ($1.frame.minX, $1.frame.maxY) }
@@ -181,7 +184,8 @@ final class DisplayCatalog: ObservableObject {
                 frame: display.frame,
                 isBuiltIn: display.isBuiltIn,
                 isMenuBarScreen: display.isMenuBarScreen,
-                notchWidth: display.notchWidth
+                notchWidth: display.notchWidth,
+                notchHeight: display.notchHeight
             )
         }
     }

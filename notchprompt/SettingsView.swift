@@ -99,7 +99,7 @@ struct SettingsView: View {
                     $model.speedPointsPerSecond,
                     in: PrompterModel.speedRange,
                     step: PrompterModel.speedStep,
-                    valueText: "\(Int(model.speedPointsPerSecond))"
+                    label: "Speed"
                 )
             }
 
@@ -119,9 +119,22 @@ struct SettingsView: View {
             }
 
             LabeledContent("Countdown length") {
-                Stepper(value: $model.countdownSeconds, in: 0...10) {
-                    Text("\(model.countdownSeconds) s")
-                        .monospacedDigit()
+                HStack(spacing: 4) {
+                    NumericValueField(
+                        value: Binding(
+                            get: { Double(model.countdownSeconds) },
+                            set: { model.countdownSeconds = Int($0) }
+                        ),
+                        range: 0...10,
+                        step: 1,
+                        label: "Countdown length",
+                        width: 36
+                    )
+                    Text("s")
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                    Stepper("Countdown length", value: $model.countdownSeconds, in: 0...10)
+                        .labelsHidden()
                 }
             }
             .disabled(model.countdownBehavior == .never)
@@ -133,13 +146,13 @@ struct SettingsView: View {
     private var appearanceSection: some View {
         Section("Appearance") {
             LabeledContent("Text size") {
-                slider($model.fontSize, in: 12...40, step: 1, valueText: "\(Int(model.fontSize))")
+                slider($model.fontSize, in: 12...40, step: 1, label: "Text size")
             }
             LabeledContent("Overlay width") {
-                slider($model.overlayWidth, in: 400...1200, step: 10, valueText: "\(Int(model.overlayWidth))")
+                slider($model.overlayWidth, in: 400...1200, step: 10, label: "Overlay width")
             }
             LabeledContent("Overlay height") {
-                slider($model.overlayHeight, in: 120...300, step: 2, valueText: "\(Int(model.overlayHeight))")
+                slider($model.overlayHeight, in: 120...300, step: 2, label: "Overlay height")
             }
         }
     }
@@ -162,7 +175,7 @@ struct SettingsView: View {
         _ value: Binding<Double>,
         in range: ClosedRange<Double>,
         step: Double,
-        valueText: String
+        label: String
     ) -> some View {
         HStack(spacing: 8) {
             // Rounded here rather than with `step:`, which draws a tick mark per step.
@@ -174,11 +187,62 @@ struct SettingsView: View {
                 in: range
             )
             .labelsHidden()
-            Text(valueText)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .frame(width: 34, alignment: .trailing)
+            NumericValueField(value: value, range: range, step: step, label: label)
         }
+    }
+}
+
+/// A small typeable number next to a slider or stepper. Shows the live value while
+/// not being edited; commits on Return or when focus leaves, clamped to `range` and
+/// rounded to `step`. Input that isn't a number reverts to the current value.
+private struct NumericValueField: View {
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let step: Double
+    let label: String
+    var width: CGFloat = 48
+
+    @State private var draft = ""
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        TextField(label, text: $draft)
+            .labelsHidden()
+            .textFieldStyle(.roundedBorder)
+            .multilineTextAlignment(.trailing)
+            .monospacedDigit()
+            .foregroundStyle(isFocused ? .primary : .secondary)
+            .frame(width: width)
+            .focused($isFocused)
+            .onSubmit(commit)
+            .onAppear { draft = formatted(value) }
+            .onChange(of: value) { _, newValue in
+                // While typing, the draft wins; otherwise mirror the slider/stepper live.
+                if !isFocused { draft = formatted(newValue) }
+            }
+            .onChange(of: isFocused) { _, focused in
+                if focused {
+                    draft = formatted(value)
+                } else {
+                    commit()
+                }
+            }
+            .accessibilityLabel(label)
+    }
+
+    private func commit() {
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let typed = Double(text), typed.isFinite {
+            let rounded = (typed / step).rounded() * step
+            let clamped = min(max(rounded, range.lowerBound), range.upperBound)
+            if clamped != value { value = clamped }
+        }
+        // Always reformat: covers invalid input and values that clamp/round back to the current one.
+        draft = formatted(value)
+    }
+
+    private func formatted(_ number: Double) -> String {
+        String(Int(number.rounded()))
     }
 }
 

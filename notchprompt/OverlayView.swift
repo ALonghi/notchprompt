@@ -104,13 +104,18 @@ struct OverlayView: View {
         return model.isRunning ? "Pause (then scroll with the trackpad to move by hand)" : "Start scrolling"
     }
 
-    /// Room for one group of controls between the overlay's edge and the
-    /// camera housing, which hides anything drawn behind it.
-    private var sideWidth: CGFloat {
-        let notchWidth = catalog
+    /// Height of the control row along the bottom edge: a 22pt button plus
+    /// the group's vertical padding and the gap below it.
+    private static let controlRowHeight: CGFloat = 22 + 12 + 8
+
+    /// Where the text starts: just under the camera housing, or near the top
+    /// edge on a display without one, so the reading line sits as close to
+    /// the camera as possible.
+    private var textTopInset: CGFloat {
+        let notchHeight = catalog
             .selectionState(selectedID: model.selectedScreenID, selectedName: model.selectedScreenName)
-            .overlayDisplay?.notchWidth ?? 0
-        return (CGFloat(model.overlayWidth) - notchWidth) / 2 - 10
+            .overlayDisplay?.notchHeight ?? 0
+        return notchHeight + 4
     }
 
     var body: some View {
@@ -166,8 +171,8 @@ struct OverlayView: View {
                 }
             )
             .padding(.horizontal, 18)
-            .padding(.top, 58)
-            .padding(.bottom, 16)
+            .padding(.top, textTopInset)
+            .padding(.bottom, Self.controlRowHeight)
             .clipShape(Rectangle())
             .overlay {
                 // Covers the whole overlay: trackpad scrolling, dragging to
@@ -202,30 +207,42 @@ struct OverlayView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 10) {
-            Text("No script yet")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.9))
+        // On a short overlay the title is dropped so the buttons stay clear
+        // of the camera housing and the control row.
+        ViewThatFits(in: .vertical) {
+            VStack(spacing: 10) {
+                Text("No script yet")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.9))
 
-            HStack(spacing: 8) {
-                OverlayPillButton(title: "Paste from Clipboard", symbol: "doc.on.clipboard", isProminent: true) {
-                    model.pasteFromClipboard()
-                }
-                .help("Use the text on your clipboard as the script (or click here and press ⌘V)")
-
-                OverlayPillButton(title: "Open Editor", symbol: "square.and.pencil") {
-                    MainWindowController.shared.show(.script)
-                }
-                .help("Type, paste or import your script in the editor")
+                emptyStateButtons
             }
+
+            emptyStateButtons
         }
-        // Keep clear of the control row and the camera housing above it.
-        .padding(.top, 34)
+        // Keep clear of the camera housing and the control row.
+        .padding(.top, textTopInset)
+        .padding(.bottom, Self.controlRowHeight)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    private var emptyStateButtons: some View {
+        HStack(spacing: 8) {
+            OverlayPillButton(title: "Paste from Clipboard", symbol: "doc.on.clipboard", isProminent: true) {
+                model.pasteFromClipboard()
+            }
+            .help("Use the text on your clipboard as the script (or click here and press ⌘V)")
+
+            OverlayPillButton(title: "Open Editor", symbol: "square.and.pencil") {
+                MainWindowController.shared.show(.script)
+            }
+            .help("Type, paste or import your script in the editor")
+        }
+    }
+
+    /// Along the bottom edge, so the text can start right under the camera.
     private var controls: some View {
-        HStack(alignment: .top) {
+        HStack(alignment: .bottom) {
             OverlayControlGroup {
                 OverlayControlButton(symbol: isPlaying ? "pause.fill" : "play.fill", label: isPlaying ? "Pause" : "Start") {
                     model.switchPlaybackModeFromOverlayControl()
@@ -244,15 +261,12 @@ struct OverlayView: View {
                 }
                 .help("Slower")
 
-                // Shown only when it fits beside the camera housing.
-                if sideWidth >= 152 {
-                    Text("\(Int(model.speedPointsPerSecond))")
-                        .font(.system(size: 10, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(.white.opacity(0.85))
-                        .frame(width: 24, height: 22)
-                        .help("Scroll speed")
-                }
+                Text("\(Int(model.speedPointsPerSecond))")
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.85))
+                    .frame(width: 24, height: 22)
+                    .help("Scroll speed")
 
                 OverlayControlButton(symbol: "plus", label: "Faster", repeatWhilePressed: true) {
                     model.adjustSpeed(delta: PrompterModel.speedStep)
@@ -281,9 +295,10 @@ struct OverlayView: View {
                 .help("More")
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.top, 8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        // Clear of the rounded lower corners.
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     }
 }
 
