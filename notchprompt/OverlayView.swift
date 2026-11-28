@@ -207,27 +207,37 @@ struct OverlayView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 10) {
-            Text("No script yet")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.9))
+        // On a short overlay the title is dropped so the buttons stay clear
+        // of the camera housing and the control row.
+        ViewThatFits(in: .vertical) {
+            VStack(spacing: 10) {
+                Text("No script yet")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.9))
 
-            HStack(spacing: 8) {
-                OverlayPillButton(title: "Paste from Clipboard", symbol: "doc.on.clipboard", isProminent: true) {
-                    model.pasteFromClipboard()
-                }
-                .help("Use the text on your clipboard as the script (or click here and press ⌘V)")
-
-                OverlayPillButton(title: "Open Editor", symbol: "square.and.pencil") {
-                    MainWindowController.shared.show(.script)
-                }
-                .help("Type, paste or import your script in the editor")
+                emptyStateButtons
             }
+
+            emptyStateButtons
         }
         // Keep clear of the camera housing and the control row.
         .padding(.top, textTopInset)
         .padding(.bottom, Self.controlRowHeight)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var emptyStateButtons: some View {
+        HStack(spacing: 8) {
+            OverlayPillButton(title: "Paste from Clipboard", symbol: "doc.on.clipboard", isProminent: true) {
+                model.pasteFromClipboard()
+            }
+            .help("Use the text on your clipboard as the script (or click here and press ⌘V)")
+
+            OverlayPillButton(title: "Open Editor", symbol: "square.and.pencil") {
+                MainWindowController.shared.show(.script)
+            }
+            .help("Type, paste or import your script in the editor")
+        }
     }
 
     /// Along the bottom edge, so the text can start right under the camera.
